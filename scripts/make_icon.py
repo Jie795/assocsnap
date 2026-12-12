@@ -31,12 +31,27 @@ FONT_CANDIDATES = [
     r"C:\Windows\Fonts\arialbd.ttf",
 ]
 
+# 中文需要 CJK 字体，Segoe UI 里没有汉字字形
+CJK_FONT_CANDIDATES = [
+    r"C:\Windows\Fonts\msyhbd.ttc",
+    r"C:\Windows\Fonts\msyh.ttc",
+    r"C:\Windows\Fonts\simhei.ttf",
+    r"C:\Windows\Fonts\simsun.ttc",
+]
+
 
 def load_font(px: int) -> ImageFont.FreeTypeFont:
     for p in FONT_CANDIDATES:
         if Path(p).is_file():
             return ImageFont.truetype(p, px)
     return ImageFont.load_default()
+
+
+def load_cjk_font(px: int) -> ImageFont.FreeTypeFont:
+    for p in CJK_FONT_CANDIDATES:
+        if Path(p).is_file():
+            return ImageFont.truetype(p, px)
+    return load_font(px)
 
 
 def vertical_gradient(size: int, top, bottom) -> Image.Image:
@@ -91,10 +106,10 @@ def build_social(icon: Image.Image) -> Image.Image:
     big = icon.resize((320, 320), Image.LANCZOS)
     img.paste(big, (90, (h - 320) // 2), big)
     title_font = load_font(96)
-    sub_font = load_font(40)
+    sub_font = load_cjk_font(38)
     d.text((470, 232), "AssocSnap", font=title_font, fill=(255, 255, 255))
-    d.text((474, 348), "Windows 默认打开方式快照管理", font=sub_font, fill=(190, 205, 230))
-    d.text((474, 412), "备份 · 对比 · 一键恢复 · 锁定检测", font=sub_font, fill=(140, 160, 195))
+    d.text((474, 350), "Windows 默认打开方式快照管理", font=sub_font, fill=(190, 205, 230))
+    d.text((474, 414), "备份 · 对比 · 一键恢复 · 锁定检测", font=sub_font, fill=(140, 160, 195))
     return img
 
 
