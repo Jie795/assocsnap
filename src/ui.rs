@@ -81,11 +81,18 @@ pub fn run() {
 
     if let Err(err) = result {
         let path = std::env::temp_dir().join("assocsnap-ui-error.log");
-        let text = format!("[{}] GUI 启动失败：{err}\n", crate::storage::now_local_string());
-        let _ = std::fs::OpenOptions::new().create(true).append(true).open(path).and_then(|mut f| {
-            use std::io::Write;
-            f.write_all(text.as_bytes())
-        });
+        let text = format!(
+            "[{}] GUI 启动失败：{err}\n",
+            crate::storage::now_local_string()
+        );
+        let _ = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .and_then(|mut f| {
+                use std::io::Write;
+                f.write_all(text.as_bytes())
+            });
         eprintln!("GUI 启动失败：{err}");
     }
 }
@@ -98,11 +105,14 @@ fn install_fonts(ctx: &egui::Context) {
         r"C:\Windows\Fonts\simsun.ttc",
     ];
     for path in CANDIDATES {
-        let Ok(bytes) = std::fs::read(path) else { continue };
+        let Ok(bytes) = std::fs::read(path) else {
+            continue;
+        };
         let mut fonts = egui::FontDefinitions::default();
-        fonts
-            .font_data
-            .insert("cjk".to_owned(), std::sync::Arc::new(egui::FontData::from_owned(bytes)));
+        fonts.font_data.insert(
+            "cjk".to_owned(),
+            std::sync::Arc::new(egui::FontData::from_owned(bytes)),
+        );
         for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
             fonts
                 .families
@@ -191,7 +201,6 @@ enum Scope {
     /// 当前筛选的分类。
     Category,
 }
-
 
 /// 快照目标：`None` 表示当前基准快照，`Some(id)` 表示 `snapshots/<id>.json` 这个历史快照。
 #[derive(Clone, PartialEq, Eq)]
@@ -399,15 +408,27 @@ impl AssocSnapApp {
     // -- 提示 ---------------------------------------------------------------
 
     fn toast_ok(&mut self, text: impl Into<String>) {
-        self.toast = Some(Toast { text: text.into(), kind: ToastKind::Ok, at: Instant::now() });
+        self.toast = Some(Toast {
+            text: text.into(),
+            kind: ToastKind::Ok,
+            at: Instant::now(),
+        });
     }
 
     fn toast_warn(&mut self, text: impl Into<String>) {
-        self.toast = Some(Toast { text: text.into(), kind: ToastKind::Warn, at: Instant::now() });
+        self.toast = Some(Toast {
+            text: text.into(),
+            kind: ToastKind::Warn,
+            at: Instant::now(),
+        });
     }
 
     fn toast_err(&mut self, text: impl Into<String>) {
-        self.toast = Some(Toast { text: text.into(), kind: ToastKind::Error, at: Instant::now() });
+        self.toast = Some(Toast {
+            text: text.into(),
+            kind: ToastKind::Error,
+            at: Instant::now(),
+        });
     }
 
     // -- 后台任务轮询 -------------------------------------------------------
@@ -457,7 +478,8 @@ impl AssocSnapApp {
                         row.baseline = self.snapshot.entries.get(&row.ext).cloned();
                     }
                 }
-                self.selected.retain(|ext| self.rows.iter().any(|row| &row.ext == ext));
+                self.selected
+                    .retain(|ext| self.rows.iter().any(|row| &row.ext == ext));
                 self.anchor = None;
                 let locked = self.rows.iter().filter(|row| row.locked).count();
                 let changed = self.rows.iter().filter(|row| row.is_changed()).count();
@@ -595,7 +617,12 @@ impl AssocSnapApp {
             let rows = scanner::scan_rows(&config, Some(&snapshot));
             let _ = tx.send(JobMsg::ScanDone(rows));
         });
-        self.job = Some(Job { rx, label: "扫描关联".to_string(), progress: None, id: next_job_id() });
+        self.job = Some(Job {
+            rx,
+            label: "扫描关联".to_string(),
+            progress: None,
+            id: next_job_id(),
+        });
     }
 
     fn start_apply(&mut self, exts: Vec<String>, program: String) -> bool {
@@ -813,7 +840,12 @@ impl AssocSnapApp {
                 if row.ext.to_lowercase().contains(&query) {
                     return true;
                 }
-                if self.config.category_name(&row.category).to_lowercase().contains(&query) {
+                if self
+                    .config
+                    .category_name(&row.category)
+                    .to_lowercase()
+                    .contains(&query)
+                {
                     return true;
                 }
                 if let Some(name) = &row.current.app_name {
@@ -934,11 +966,7 @@ impl AssocSnapApp {
                         .map(|category| (category.id.clone(), category.name.clone()))
                         .collect();
                     for (id, name) in categories {
-                        let count = self
-                            .rows
-                            .iter()
-                            .filter(|row| row.category == id)
-                            .count();
+                        let count = self.rows.iter().filter(|row| row.category == id).count();
                         if ui
                             .selectable_label(
                                 self.category.as_deref() == Some(id.as_str()),
@@ -1139,10 +1167,7 @@ impl AssocSnapApp {
                                     ui.close();
                                 }
                             });
-                        if ui
-                            .add(tool_button("打开数据目录"))
-                            .clicked()
-                        {
+                        if ui.add(tool_button("打开数据目录")).clicked() {
                             open_data_dir(&self.store);
                         }
                     });
@@ -1161,11 +1186,7 @@ impl AssocSnapApp {
         if indices.is_empty() {
             ui.add_space(28.0);
             ui.vertical_centered(|ui| {
-                ui.label(
-                    RichText::new("没有匹配的扩展名")
-                        .color(C_MUTED)
-                        .size(14.0),
-                );
+                ui.label(RichText::new("没有匹配的扩展名").color(C_MUTED).size(14.0));
             });
             return;
         }
@@ -1227,7 +1248,10 @@ impl AssocSnapApp {
                 if let Some(path) = row.baseline_path() {
                     baseline_hover.push_str(&format!("快照程序：{path}\n"));
                 }
-                if let Some(prog_id) = row.baseline.as_ref().and_then(|base| base.prog_id.as_deref())
+                if let Some(prog_id) = row
+                    .baseline
+                    .as_ref()
+                    .and_then(|base| base.prog_id.as_deref())
                 {
                     baseline_hover.push_str(&format!("快照 ProgId：{prog_id}\n"));
                 }
@@ -1277,17 +1301,11 @@ impl AssocSnapApp {
         let selected = &self.selected;
 
         let table_style = ui.style().visuals.table;
-        let overhead =
-            table_style.cell_margin.sum().x * 7.0 + table_style.outer_stroke.width * 2.0;
+        let overhead = table_style.cell_margin.sum().x * 7.0 + table_style.outer_stroke.width * 2.0;
         let avail = (ui.available_width() - SCROLLBAR_ALLOWANCE - overhead).max(640.0);
-        let snap_width = (avail
-            - COL_CHECK
-            - COL_EXT
-            - COL_CAT
-            - COL_STATE
-            - COL_CURRENT
-            - COL_ACTION)
-            .max(COL_SNAP);
+        let snap_width =
+            (avail - COL_CHECK - COL_EXT - COL_CAT - COL_STATE - COL_CURRENT - COL_ACTION)
+                .max(COL_SNAP);
 
         use egui_extras::{Column, TableBuilder};
         TableBuilder::new(ui)
@@ -1320,7 +1338,8 @@ impl AssocSnapApp {
                             .color(Color32::from_gray(0x55)),
                     );
                 };
-                for title in ["扩展名", "分类", "状态", "当前程序", "快照基准", "操作"] {
+                for title in ["扩展名", "分类", "状态", "当前程序", "快照基准", "操作"]
+                {
                     header.col(|ui| head(ui, title));
                 }
             })
@@ -1346,18 +1365,16 @@ impl AssocSnapApp {
                         );
                         let detail = view.detail.clone();
                         let ext = view.ext.clone();
-                        response
-                            .on_hover_text(detail.clone())
-                            .context_menu(|ui| {
-                                if ui.button("复制扩展名").clicked() {
-                                    ui.ctx().copy_text(ext.clone());
-                                    ui.close();
-                                }
-                                if ui.button("复制该行信息").clicked() {
-                                    ui.ctx().copy_text(detail.clone());
-                                    ui.close();
-                                }
-                            });
+                        response.on_hover_text(detail.clone()).context_menu(|ui| {
+                            if ui.button("复制扩展名").clicked() {
+                                ui.ctx().copy_text(ext.clone());
+                                ui.close();
+                            }
+                            if ui.button("复制该行信息").clicked() {
+                                ui.ctx().copy_text(detail.clone());
+                                ui.close();
+                            }
+                        });
                     });
                     row.col(|ui| {
                         let response = egui::Frame::NONE
@@ -1365,18 +1382,13 @@ impl AssocSnapApp {
                             .corner_radius(CornerRadius::same(6))
                             .inner_margin(Margin::symmetric(7, 1))
                             .show(ui, |ui| {
-                                ui.label(
-                                    RichText::new(&view.category_name).small().color(C_MUTED),
-                                );
+                                ui.label(RichText::new(&view.category_name).small().color(C_MUTED));
                             })
                             .response;
                         response.on_hover_text("右键可更改分类").context_menu(|ui| {
                             ui.label(RichText::new("更改分类").small().strong());
                             for (id, name) in &categories {
-                                if ui
-                                    .selectable_label(view.category_id == *id, name)
-                                    .clicked()
-                                {
+                                if ui.selectable_label(view.category_id == *id, name).clicked() {
                                     chosen_category = Some((ext.clone(), id.clone()));
                                     ui.close();
                                 }
@@ -1445,10 +1457,9 @@ impl AssocSnapApp {
                     });
                     row.col(|ui| {
                         ui.spacing_mut().item_spacing.x = 6.0;
-                        let primary = egui::Button::new(
-                            RichText::new("打开方式…").color(C_PRIMARY_TEXT),
-                        )
-                        .min_size(egui::vec2(0.0, BTN_H));
+                        let primary =
+                            egui::Button::new(RichText::new("打开方式…").color(C_PRIMARY_TEXT))
+                                .min_size(egui::vec2(0.0, BTN_H));
                         if ui
                             .add_enabled(!busy, primary)
                             .on_hover_text("选择一个应用来打开该类型的文件")
@@ -1460,10 +1471,8 @@ impl AssocSnapApp {
                             if ui
                                 .add_enabled(
                                     !busy && view.can_force,
-                                    egui::Button::new(
-                                        RichText::new("强制").color(C_WARN),
-                                    )
-                                    .min_size(egui::vec2(56.0, BTN_H)),
+                                    egui::Button::new(RichText::new("强制").color(C_WARN))
+                                        .min_size(egui::vec2(56.0, BTN_H)),
                                 )
                                 .on_hover_text(
                                     "受 UCPD 保护：删除并重建 UserChoice 后强制按快照写入",
@@ -1820,8 +1829,10 @@ impl AssocSnapApp {
             .default_width(500.0)
             .show(ctx, |ui| {
                 ui.label(
-                    RichText::new("按所选快照记录的默认程序恢复：只覆盖 UserChoice，不改动其它注册表设置。")
-                        .small(),
+                    RichText::new(
+                        "按所选快照记录的默认程序恢复：只覆盖 UserChoice，不改动其它注册表设置。",
+                    )
+                    .small(),
                 );
                 ui.add_space(8.0);
 
@@ -2220,9 +2231,10 @@ impl AssocSnapApp {
                     ui.separator();
                     ui.label("导入分类");
                     egui::ComboBox::from_id_salt("import_category")
-                        .selected_text(
-                            dialog_category_name(&dialog.category, &self.config.categories),
-                        )
+                        .selected_text(dialog_category_name(
+                            &dialog.category,
+                            &self.config.categories,
+                        ))
                         .width(140.0)
                         .show_ui(ui, |ui| {
                             for category in &self.config.categories {
@@ -2287,7 +2299,11 @@ impl AssocSnapApp {
                     ui.add_space(24.0);
                     ui.vertical_centered(|ui| {
                         ui.add(egui::Spinner::new().size(20.0));
-                        ui.label(RichText::new("正在读取系统已注册的扩展名…").small().color(C_MUTED));
+                        ui.label(
+                            RichText::new("正在读取系统已注册的扩展名…")
+                                .small()
+                                .color(C_MUTED),
+                        );
                     });
                 } else if visible.is_empty() {
                     ui.add_space(24.0);
@@ -2304,72 +2320,88 @@ impl AssocSnapApp {
                         egui::vec2(body_width, body_height),
                         egui::Layout::top_down(egui::Align::Min),
                         |ui| {
-                    TableBuilder::new(ui)
-                        .id_salt("import_table")
-                        .striped(true)
-                        .resizable(false)
-                        .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
-                        .column(Column::exact(32.0))
-                        .column(Column::exact(110.0))
-                        .column(Column::remainder())
-                        .column(Column::exact(96.0))
-                        .header(30.0, |mut header| {
-                            header.col(|ui| {
-                                let mut all = all_checked;
-                                if ui
-                                    .checkbox(&mut all, "")
-                                    .on_hover_text("全选 / 取消全选可导入项")
-                                    .clicked()
-                                {
-                                    toggle_all = Some(all);
-                                }
-                            });
-                            header.col(|ui| head_label(ui, "扩展名"));
-                            header.col(|ui| head_label(ui, "当前关联程序"));
-                            header.col(|ui| head_label(ui, "状态"));
-                        })
-                        .body(|body| {
-                            body.rows(ROW_H, visible.len(), |mut row| {
-                                let index = visible[row.index()];
-                                let item = &dialog.items[index];
-                                let managed = dialog.managed.contains(&item.ext);
-                                let name = item.display_name();
-                                let empty = item.assoc.is_empty();
-                                let mut checked = dialog.checked.contains(&item.ext);
-                                row.col(|ui| {
-                                    let response = ui.add_enabled(!managed, egui::Checkbox::new(&mut checked, ""));
-                                    if response.changed() {
-                                        toggled = Some((item.ext.clone(), checked));
-                                    }
+                            TableBuilder::new(ui)
+                                .id_salt("import_table")
+                                .striped(true)
+                                .resizable(false)
+                                .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
+                                .column(Column::exact(32.0))
+                                .column(Column::exact(110.0))
+                                .column(Column::remainder())
+                                .column(Column::exact(96.0))
+                                .header(30.0, |mut header| {
+                                    header.col(|ui| {
+                                        let mut all = all_checked;
+                                        if ui
+                                            .checkbox(&mut all, "")
+                                            .on_hover_text("全选 / 取消全选可导入项")
+                                            .clicked()
+                                        {
+                                            toggle_all = Some(all);
+                                        }
+                                    });
+                                    header.col(|ui| head_label(ui, "扩展名"));
+                                    header.col(|ui| head_label(ui, "当前关联程序"));
+                                    header.col(|ui| head_label(ui, "状态"));
+                                })
+                                .body(|body| {
+                                    body.rows(ROW_H, visible.len(), |mut row| {
+                                        let index = visible[row.index()];
+                                        let item = &dialog.items[index];
+                                        let managed = dialog.managed.contains(&item.ext);
+                                        let name = item.display_name();
+                                        let empty = item.assoc.is_empty();
+                                        let mut checked = dialog.checked.contains(&item.ext);
+                                        row.col(|ui| {
+                                            let response = ui.add_enabled(
+                                                !managed,
+                                                egui::Checkbox::new(&mut checked, ""),
+                                            );
+                                            if response.changed() {
+                                                toggled = Some((item.ext.clone(), checked));
+                                            }
+                                        });
+                                        row.col(|ui| {
+                                            ui.add(
+                                                egui::Label::new(
+                                                    RichText::new(&item.ext)
+                                                        .monospace()
+                                                        .color(Color32::from_gray(0x33)),
+                                                )
+                                                .truncate(),
+                                            );
+                                        });
+                                        row.col(|ui| {
+                                            ui.add(
+                                                egui::Label::new(RichText::new(name).color(
+                                                    if empty {
+                                                        C_MUTED
+                                                    } else {
+                                                        Color32::from_gray(0x44)
+                                                    },
+                                                ))
+                                                .truncate(),
+                                            );
+                                        });
+                                        row.col(|ui| {
+                                            if managed {
+                                                ui.label(
+                                                    RichText::new("已在列表")
+                                                        .small()
+                                                        .color(C_MUTED),
+                                                );
+                                            } else if empty {
+                                                ui.label(
+                                                    RichText::new("无关联").small().color(C_MUTED),
+                                                );
+                                            } else {
+                                                ui.label(
+                                                    RichText::new("可导入").small().color(C_OK),
+                                                );
+                                            }
+                                        });
+                                    });
                                 });
-                                row.col(|ui| {
-                                    ui.add(
-                                        egui::Label::new(
-                                            RichText::new(&item.ext).monospace().color(Color32::from_gray(0x33)),
-                                        )
-                                        .truncate(),
-                                    );
-                                });
-                                row.col(|ui| {
-                                    ui.add(
-                                        egui::Label::new(
-                                            RichText::new(name)
-                                                .color(if empty { C_MUTED } else { Color32::from_gray(0x44) }),
-                                        )
-                                        .truncate(),
-                                    );
-                                });
-                                row.col(|ui| {
-                                    if managed {
-                                        ui.label(RichText::new("已在列表").small().color(C_MUTED));
-                                    } else if empty {
-                                        ui.label(RichText::new("无关联").small().color(C_MUTED));
-                                    } else {
-                                        ui.label(RichText::new("可导入").small().color(C_OK));
-                                    }
-                                });
-                            });
-                        });
                         },
                     );
                     if let Some(select) = toggle_all {
@@ -2630,7 +2662,9 @@ impl AssocSnapApp {
             });
 
         if apply {
-            let candidate = dialog.picked.and_then(|index| dialog.candidates.get(index).cloned());
+            let candidate = dialog
+                .picked
+                .and_then(|index| dialog.candidates.get(index).cloned());
             match candidate {
                 Some(candidate) if candidate.applyable() => {
                     self.apply_single(&dialog.ext, &candidate);
@@ -2760,7 +2794,8 @@ impl AssocSnapApp {
                     Ok(snapshot) => {
                         self.snapshot = snapshot;
                         self.reload_snapshots();
-                        self.status = format!("已切换当前基准快照：{}", self.snapshot.display_name());
+                        self.status =
+                            format!("已切换当前基准快照：{}", self.snapshot.display_name());
                         self.toast_ok("已切换当前基准快照");
                         self.start_scan();
                     }
@@ -2769,7 +2804,8 @@ impl AssocSnapApp {
                 "restore" => {
                     if let Some(snapshot) = self.snapshots.iter().find(|s| s.id == id) {
                         let target = SnapshotTarget::from_snapshot(snapshot);
-                        let exts: Vec<String> = self.rows.iter().map(|row| row.ext.clone()).collect();
+                        let exts: Vec<String> =
+                            self.rows.iter().map(|row| row.ext.clone()).collect();
                         let hits = filter_in_target(&exts, &target);
                         if hits.is_empty() {
                             self.toast_warn("该快照与当前受管列表没有交集");
@@ -2956,11 +2992,7 @@ impl eframe::App for AssocSnapApp {
         self.windows(&ctx);
         self.show_toast(&ctx);
 
-        if self
-            .job
-            .as_ref()
-            .is_some_and(|job| job.progress.is_some())
-        {
+        if self.job.as_ref().is_some_and(|job| job.progress.is_some()) {
             ctx.request_repaint_after(Duration::from_millis(90));
         }
     }

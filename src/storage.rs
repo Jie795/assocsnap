@@ -32,7 +32,10 @@ pub struct Store {
 impl Store {
     pub fn discover() -> Self {
         if let Some(dir) = APP_DIR.get() {
-            return Self { root: dir.clone(), note: None };
+            return Self {
+                root: dir.clone(),
+                note: None,
+            };
         }
 
         let exe_dir = std::env::current_exe()
@@ -41,7 +44,10 @@ impl Store {
 
         if let Some(dir) = exe_dir.filter(|d| is_writable(d)) {
             let _ = APP_DIR.set(dir.clone());
-            return Self { root: dir, note: None };
+            return Self {
+                root: dir,
+                note: None,
+            };
         }
 
         let fallback = std::env::var_os("APPDATA")
@@ -54,7 +60,10 @@ impl Store {
             fallback.display()
         ));
         let _ = APP_DIR.set(fallback.clone());
-        Self { root: fallback, note }
+        Self {
+            root: fallback,
+            note,
+        }
     }
 
     /// 指定数据根目录（自检与测试使用，不走便携目录探测）。
@@ -108,7 +117,10 @@ impl Store {
                 if let Err(e) = self.save_config(&cfg) {
                     notes.push(format!("生成默认配置失败：{e}"));
                 } else {
-                    notes.push(format!("首次启动：已在 {} 生成默认受管清单", path.display()));
+                    notes.push(format!(
+                        "首次启动：已在 {} 生成默认受管清单",
+                        path.display()
+                    ));
                 }
                 (cfg, notes)
             }
@@ -168,7 +180,9 @@ impl Store {
     }
 
     pub fn delete_snapshot(&self, id: &str) -> io::Result<()> {
-        let path = self.history_dir().join(format!("{}.json", sanitize_file_name(id)));
+        let path = self
+            .history_dir()
+            .join(format!("{}.json", sanitize_file_name(id)));
         if path.exists() {
             fs::remove_file(path)?;
         }
@@ -177,7 +191,9 @@ impl Store {
 
     /// 读取 `snapshots/<id>.json`。
     pub fn load_snapshot_file(&self, id: &str) -> Option<Snapshot> {
-        let path = self.history_dir().join(format!("{}.json", sanitize_file_name(id)));
+        let path = self
+            .history_dir()
+            .join(format!("{}.json", sanitize_file_name(id)));
         load_json::<Snapshot>(&path).ok().flatten()
     }
 
@@ -293,7 +309,12 @@ fn sanitize_file_name(raw: &str) -> String {
 
 fn is_writable(dir: &Path) -> bool {
     let probe = dir.join(".assocsnap-write-test");
-    match fs::OpenOptions::new().create(true).write(true).truncate(true).open(&probe) {
+    match fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(true)
+        .open(&probe)
+    {
         Ok(_) => {
             let _ = fs::remove_file(&probe);
             true
@@ -336,7 +357,9 @@ fn load_json<T: DeserializeOwned>(path: &Path) -> Result<Option<T>, String> {
             Err(format!(
                 "{} 解析失败：{e}；原文件已改名为 {}",
                 path.display(),
-                bad.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default()
+                bad.file_name()
+                    .map(|s| s.to_string_lossy().to_string())
+                    .unwrap_or_default()
             ))
         }
     }

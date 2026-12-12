@@ -1,4 +1,4 @@
-name: 构建与测试
+﻿name: 构建与测试
 
 on:
   push:
@@ -15,7 +15,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: 安装 Rust 工具链
         uses: dtolnay/rust-toolchain@stable
@@ -36,3 +36,4 @@ jobs:
 
       - name: 编译（release）
         run: cargo build --release --locked
+

@@ -129,7 +129,10 @@ fn from_app_paths(name: &str) -> Option<PathBuf> {
     }
     for key_name in names {
         for root in [&hkcu, &hklm] {
-            for prefix in [format!(r"Software\{KEY}"), format!(r"Software\WOW6432Node\{KEY}")] {
+            for prefix in [
+                format!(r"Software\{KEY}"),
+                format!(r"Software\WOW6432Node\{KEY}"),
+            ] {
                 if let Ok(key) = root.open_subkey(format!(r"{prefix}\{key_name}")) {
                     if let Ok(v) = key.get_value::<String, _>("") {
                         if let Some(p) = subst(Some(v)) {

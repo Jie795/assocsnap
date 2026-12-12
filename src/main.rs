@@ -144,7 +144,10 @@ fn dump_locked() -> i32 {
     });
 
     let path = store.root().join("permissions_snapshot.json");
-    match std::fs::write(&path, serde_json::to_vec_pretty(&manifest).unwrap_or_default()) {
+    match std::fs::write(
+        &path,
+        serde_json::to_vec_pretty(&manifest).unwrap_or_default(),
+    ) {
         Ok(()) => {
             console_out(&format!(
                 "已写出 {}（锁定项 {} 个）\n",
@@ -163,7 +166,11 @@ fn dump_locked() -> i32 {
 fn install_panic_hook() {
     std::panic::set_hook(Box::new(|info| {
         let path = std::env::temp_dir().join("assocsnap-panic.log");
-        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
+        {
             let _ = writeln!(f, "[{}] {info}", storage::now_local_string());
         }
         #[cfg(not(debug_assertions))]
@@ -172,9 +179,17 @@ fn install_panic_hook() {
             use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
             let text = format!("AssocSnap 遇到错误：\n{info}");
             let t: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
-            let title: Vec<u16> = "AssocSnap".encode_utf16().chain(std::iter::once(0)).collect();
+            let title: Vec<u16> = "AssocSnap"
+                .encode_utf16()
+                .chain(std::iter::once(0))
+                .collect();
             unsafe {
-                MessageBoxW(None, PCWSTR(t.as_ptr()), PCWSTR(title.as_ptr()), MB_OK | MB_ICONERROR);
+                MessageBoxW(
+                    None,
+                    PCWSTR(t.as_ptr()),
+                    PCWSTR(title.as_ptr()),
+                    MB_OK | MB_ICONERROR,
+                );
             }
         }
     }));

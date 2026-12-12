@@ -9,12 +9,10 @@ use std::ffi::c_void;
 use std::path::Path;
 use std::sync::{Mutex, OnceLock};
 use windows::core::{PCWSTR, PWSTR};
-use windows::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, HLOCAL, LocalFree, WIN32_ERROR};
+use windows::Win32::Foundation::{CloseHandle, LocalFree, FILETIME, HANDLE, HLOCAL, WIN32_ERROR};
 use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
 use windows::Win32::Security::{GetTokenInformation, TokenUser, TOKEN_QUERY, TOKEN_USER};
-use windows::Win32::System::Registry::{
-    RegQueryInfoKeyW, RegRenameKey, HKEY, KEY_READ, KEY_WRITE,
-};
+use windows::Win32::System::Registry::{RegQueryInfoKeyW, RegRenameKey, HKEY, KEY_READ, KEY_WRITE};
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 use windows::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToFileTime};
 use windows::Win32::UI::Shell::{
@@ -26,7 +24,8 @@ use winreg::{RegKey, RegValue};
 
 const FILE_EXTS: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts";
 const CLASSES: &str = r"Software\Classes";
-const UX_STRING: &str = "User Choice set via Windows User Experience {D18B6DD5-6124-4341-9318-804003BAFA0B}";
+const UX_STRING: &str =
+    "User Choice set via Windows User Experience {D18B6DD5-6124-4341-9318-804003BAFA0B}";
 const PROGID_PREFIX: &str = "AssocSnap.";
 
 /// 写入关联时的错误分类。
@@ -380,7 +379,8 @@ pub fn force_probe(ext: &str) -> Result<String, String> {
 }
 
 /// 清除扩展名的关联（恢复到“无默认程序”）。
-pub fn clear_assoc(ext: &str) -> Result<AssocInfo, ApplyError> {    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+pub fn clear_assoc(ext: &str) -> Result<AssocInfo, ApplyError> {
+    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let uc_path = format!("{FILE_EXTS}\\{ext}\\UserChoice");
     if hkcu.open_subkey(&uc_path).is_ok() {
         hkcu.delete_subkey_all(&uc_path)
@@ -417,7 +417,7 @@ fn register_open_with(ext: &str, prog_id: &str) -> Result<(), ApplyError> {
             vtype: REG_NONE,
         },
     )
-        .map_err(|e| map_io_err(e, "登记“打开方式”列表失败"))?;
+    .map_err(|e| map_io_err(e, "登记“打开方式”列表失败"))?;
     Ok(())
 }
 
@@ -465,7 +465,10 @@ fn resolve_prog_id(ext: &str, exe: &str) -> (String, bool) {
     }
 
     // 3. 系统为“打开方式”自动生成的 Applications\<exe> ProgId。
-    if let Some(name) = Path::new(exe).file_name().map(|s| s.to_string_lossy().to_string()) {
+    if let Some(name) = Path::new(exe)
+        .file_name()
+        .map(|s| s.to_string_lossy().to_string())
+    {
         let pid = format!(r"Applications\{name}");
         if prog_id_matches_exe(&pid, &target) {
             return (pid, false);
@@ -563,8 +566,8 @@ fn read_prog_id_command(prog_id: &str) -> Option<String> {
 
 /// 写入 UserChoice（含 Windows 10/11 的校验哈希）。
 fn write_user_choice(ext: &str, prog_id: &str) -> Result<(), ApplyError> {
-    let sid = current_user_sid()
-        .ok_or_else(|| ApplyError::Failed("无法读取当前用户 SID".to_string()))?;
+    let sid =
+        current_user_sid().ok_or_else(|| ApplyError::Failed("无法读取当前用户 SID".to_string()))?;
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let path = format!("{FILE_EXTS}\\{ext}\\UserChoice");
     let mut last = String::from("写入 UserChoice 失败");
@@ -692,7 +695,8 @@ fn hash_string(input: &str) -> String {
     for i in 0..block_count {
         for j in 0..2usize {
             let off = (i * 2 + j) * 4;
-            let word = u32::from_le_bytes([bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]]);
+            let word =
+                u32::from_le_bytes([bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]]);
 
             let c0 = &c0[j];
             let c1 = &c1[j];
@@ -802,7 +806,10 @@ pub fn mark_locked(ext: &str, reason: &str) {
     if let Ok(mut m) = lock_cache().lock() {
         m.insert(
             ext.to_string(),
-            LockState { locked: true, reason: reason.to_string() },
+            LockState {
+                locked: true,
+                reason: reason.to_string(),
+            },
         );
     }
 }
@@ -832,7 +839,10 @@ fn detect_lock_uncached(ext: &str) -> LockState {
             };
         }
         Err(_) => {
-            return LockState { locked: false, reason: String::new() };
+            return LockState {
+                locked: false,
+                reason: String::new(),
+            };
         }
     };
 
@@ -857,9 +867,8 @@ fn detect_lock_uncached(ext: &str) -> LockState {
         let probe = format!("_assocsnap_probe_{}", crate::storage::unix_now());
         let probe_w = wide(&probe);
         let orig_w = wide(ext);
-        let renamed = unsafe {
-            RegRenameKey(handle, PCWSTR::null(), PCWSTR(probe_w.as_ptr())).0 == 0
-        };
+        let renamed =
+            unsafe { RegRenameKey(handle, PCWSTR::null(), PCWSTR(probe_w.as_ptr())).0 == 0 };
         if !renamed {
             return LockState {
                 locked: true,
@@ -886,7 +895,10 @@ fn detect_lock_uncached(ext: &str) -> LockState {
         }
     }
 
-    LockState { locked: false, reason: String::new() }
+    LockState {
+        locked: false,
+        reason: String::new(),
+    }
 }
 
 fn policy_blocks_assoc_changes() -> bool {
@@ -905,16 +917,19 @@ fn policy_blocks_assoc_changes() -> bool {
 pub fn ucpd_running() -> bool {
     *UCPD_RUNNING.get_or_init(|| {
         use windows::Win32::System::Services::{
-            CloseServiceHandle, OpenSCManagerW, OpenServiceW, QueryServiceStatus, SERVICE_RUNNING,
-            SERVICE_STATUS, SC_MANAGER_CONNECT,
+            CloseServiceHandle, OpenSCManagerW, OpenServiceW, QueryServiceStatus,
+            SC_MANAGER_CONNECT, SERVICE_RUNNING, SERVICE_STATUS,
         };
         unsafe {
             let Ok(scm) = OpenSCManagerW(None, None, SC_MANAGER_CONNECT) else {
                 return false;
             };
             let name = wide("UCPD");
-            let Ok(svc) = OpenServiceW(scm, PCWSTR(name.as_ptr()), windows::Win32::System::Services::SERVICE_QUERY_STATUS)
-            else {
+            let Ok(svc) = OpenServiceW(
+                scm,
+                PCWSTR(name.as_ptr()),
+                windows::Win32::System::Services::SERVICE_QUERY_STATUS,
+            ) else {
                 let _ = CloseServiceHandle(scm);
                 return false;
             };
@@ -965,12 +980,17 @@ pub fn openers_for(ext: &str) -> Vec<AppCandidate> {
         let name = prog_id_display_name(&pid)
             .or_else(|| exe.as_deref().and_then(file_stem_of))
             .unwrap_or_else(|| pid.clone());
-        list.push(AppCandidate { name, exe, prog_id: Some(pid), current: false });
+        list.push(AppCandidate {
+            name,
+            exe,
+            prog_id: Some(pid),
+            current: false,
+        });
     }
 
     // 2) 资源管理器记录的“最近使用”程序（OpenWithList）。
-    if let Ok(key) = RegKey::predef(HKEY_CURRENT_USER)
-        .open_subkey(format!("{FILE_EXTS}\\{ext}\\OpenWithList"))
+    if let Ok(key) =
+        RegKey::predef(HKEY_CURRENT_USER).open_subkey(format!("{FILE_EXTS}\\{ext}\\OpenWithList"))
     {
         for (value_name, _) in key.enum_values().flatten() {
             if value_name.eq_ignore_ascii_case("MRUList") {
@@ -985,7 +1005,12 @@ pub fn openers_for(ext: &str) -> Vec<AppCandidate> {
                 let name = display
                     .or_else(|| exe.as_deref().and_then(file_stem_of))
                     .unwrap_or_else(|| app.trim_end_matches(".exe").to_string());
-                list.push(AppCandidate { name, exe, prog_id: None, current: false });
+                list.push(AppCandidate {
+                    name,
+                    exe,
+                    prog_id: None,
+                    current: false,
+                });
             }
         }
     }
@@ -1033,7 +1058,11 @@ pub fn openers_for(ext: &str) -> Vec<AppCandidate> {
                 None => format!("name:{}", cand.name.to_lowercase()),
             },
         };
-        if cand.exe.as_deref().map_or(true, |exe| exe.trim().is_empty()) {
+        if cand
+            .exe
+            .as_deref()
+            .map_or(true, |exe| exe.trim().is_empty())
+        {
             // 没有可执行文件就无法写入关联，直接跳过，避免出现“选了也没用”的条目。
             continue;
         }
@@ -1190,8 +1219,12 @@ pub fn self_test() -> i32 {
             ) else {
                 continue;
             };
-            let Some(wrote) = key_last_write(&uc) else { continue };
-            let Some(sid) = current_user_sid() else { continue };
+            let Some(wrote) = key_last_write(&uc) else {
+                continue;
+            };
+            let Some(sid) = current_user_sid() else {
+                continue;
+            };
             let Some(computed) = user_choice_hash(&ext, &sid, &prog_id.trim(), wrote) else {
                 continue;
             };
@@ -1206,7 +1239,10 @@ pub fn self_test() -> i32 {
             }
         }
     }
-    let _ = writeln!(log, "UserChoice 哈希校验: {matched}/{checked} 与系统现有记录一致");
+    let _ = writeln!(
+        log,
+        "UserChoice 哈希校验: {matched}/{checked} 与系统现有记录一致"
+    );
     if checked > 0 && matched < checked {
         failures += 1;
     }
@@ -1256,18 +1292,33 @@ pub fn self_test() -> i32 {
             return Err("快照中没有测试扩展名".to_string());
         }
         snapshot = snapshot.with_meta("自检快照", "selftest", "全部");
-        e2e_store.save_snapshot(&mut snapshot).map_err(|e| format!("写多快照失败：{e}"))?;
+        e2e_store
+            .save_snapshot(&mut snapshot)
+            .map_err(|e| format!("写多快照失败：{e}"))?;
         if e2e_store.list_snapshots().is_empty() {
             return Err("snapshots/ 下没有生成快照文件".to_string());
         }
         apply_assoc(e2e_ext, &cmd).map_err(|e| e.message())?;
         let changed = read_assoc(e2e_ext);
         let cmd_norm = crate::model::normalize_path(&cmd.to_string_lossy());
-        if changed.exe.as_deref().map(crate::model::normalize_path).as_deref() != Some(cmd_norm.as_str()) {
-            return Err(format!("改写为 cmd.exe 失败，回读为 {}", changed.display_name()));
+        if changed
+            .exe
+            .as_deref()
+            .map(crate::model::normalize_path)
+            .as_deref()
+            != Some(cmd_norm.as_str())
+        {
+            return Err(format!(
+                "改写为 cmd.exe 失败，回读为 {}",
+                changed.display_name()
+            ));
         }
-        let result =
-            crate::scanner::restore(&e2e_store, &snapshot, &[e2e_ext.to_string()], &mut |_, _| {});
+        let result = crate::scanner::restore(
+            &e2e_store,
+            &snapshot,
+            &[e2e_ext.to_string()],
+            &mut |_, _| {},
+        );
         if !result.report.failed.is_empty()
             || !result.report.manual.is_empty()
             || !result.report.skipped_locked.is_empty()
@@ -1289,7 +1340,10 @@ pub fn self_test() -> i32 {
         let expect = crate::model::normalize_path(&notepad.to_string_lossy());
         match restored.exe.as_deref().map(crate::model::normalize_path) {
             Some(p) if p == expect => Ok("已回滚到 notepad.exe 且生成回滚备份".to_string()),
-            _ => Err(format!("恢复后回读为 {}，期望 notepad.exe", restored.display_name())),
+            _ => Err(format!(
+                "恢复后回读为 {}，期望 notepad.exe",
+                restored.display_name()
+            )),
         }
     })();
     match e2e {
@@ -1358,7 +1412,10 @@ mod tests {
             exe_from_command(r#""C:\Program Files\App\app.exe" "%1""#).unwrap(),
             r"C:\Program Files\App\app.exe"
         );
-        assert_eq!(exe_from_command(r"C:\Windows\notepad.exe %1").unwrap(), r"C:\Windows\notepad.exe");
+        assert_eq!(
+            exe_from_command(r"C:\Windows\notepad.exe %1").unwrap(),
+            r"C:\Windows\notepad.exe"
+        );
     }
 
     /// 读取真实注册表的冒烟测试：`cargo test openers_smoke -- --ignored --nocapture`。
@@ -1375,6 +1432,9 @@ mod tests {
                 );
             }
         }
-        assert!(!openers_for(".pdf").is_empty(), "PDF 至少应有一个候选打开程序");
+        assert!(
+            !openers_for(".pdf").is_empty(),
+            "PDF 至少应有一个候选打开程序"
+        );
     }
 }

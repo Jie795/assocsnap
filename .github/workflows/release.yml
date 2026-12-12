@@ -1,4 +1,4 @@
-name: 发布到 Releases
+﻿name: 发布到 Releases
 
 on:
   push:
@@ -20,7 +20,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: 安装 Rust 工具链
         uses: dtolnay/rust-toolchain@stable
@@ -70,3 +70,4 @@ jobs:
           files: |
             ${{ steps.pack.outputs.zip }}
             ${{ steps.pack.outputs.sha }}
+

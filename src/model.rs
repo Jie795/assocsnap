@@ -57,14 +57,26 @@ impl Config {
         // 去重分类 id。
         let mut seen = std::collections::HashSet::new();
         self.categories.retain(|c| seen.insert(c.id.clone()));
-        for id in ["text_config", "code_script", "image", "video", "audio", "office_doc", "archive", "custom"] {
+        for id in [
+            "text_config",
+            "code_script",
+            "image",
+            "video",
+            "audio",
+            "office_doc",
+            "archive",
+            "custom",
+        ] {
             if !self.categories.iter().any(|c| c.id == id) {
                 let name = default_categories()
                     .into_iter()
                     .find(|c| c.id == id)
                     .map(|c| c.name)
                     .unwrap_or_else(|| id.to_string());
-                self.categories.push(Category { id: id.to_string(), name });
+                self.categories.push(Category {
+                    id: id.to_string(),
+                    name,
+                });
             }
         }
 
@@ -86,9 +98,8 @@ impl Config {
 
         // 程序库去重（按可执行文件路径，忽略大小写）。
         let mut seen_prog = std::collections::HashSet::new();
-        self.programs.retain(|p| {
-            !p.exe.trim().is_empty() && seen_prog.insert(p.exe.to_lowercase())
-        });
+        self.programs
+            .retain(|p| !p.exe.trim().is_empty() && seen_prog.insert(p.exe.to_lowercase()));
     }
 
     pub fn category_name(&self, id: &str) -> String {
@@ -137,7 +148,11 @@ impl Config {
         }
         let key = exe.to_lowercase();
         let now = crate::storage::unix_now();
-        if let Some(p) = self.programs.iter_mut().find(|p| p.exe.to_lowercase() == key) {
+        if let Some(p) = self
+            .programs
+            .iter_mut()
+            .find(|p| p.exe.to_lowercase() == key)
+        {
             p.last_used = now;
             if p.name.is_empty() && !name.is_empty() {
                 p.name = name.to_string();
@@ -177,7 +192,12 @@ impl AssocInfo {
 
     /// 界面展示用的程序名（无关联时返回“无”）。
     pub fn display_name(&self) -> String {
-        if let Some(name) = self.app_name.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        if let Some(name) = self
+            .app_name
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
             return name.to_string();
         }
         if let Some(exe) = self.exe.as_deref().and_then(file_stem_of) {
@@ -218,7 +238,12 @@ impl SnapshotItem {
     }
 
     pub fn display_name(&self) -> String {
-        if let Some(name) = self.app_name.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        if let Some(name) = self
+            .app_name
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
             return name.to_string();
         }
         if let Some(exe) = self.exe.as_deref().and_then(file_stem_of) {
@@ -466,9 +491,7 @@ impl Row {
     }
 
     pub fn baseline_path(&self) -> Option<&str> {
-        self.baseline
-            .as_ref()
-            .and_then(SnapshotItem::display_path)
+        self.baseline.as_ref().and_then(SnapshotItem::display_path)
     }
 
     pub fn is_changed(&self) -> bool {
@@ -554,9 +577,9 @@ pub fn is_valid_ext(ext: &str) -> bool {
     let body = ext.strip_prefix('.').unwrap_or(ext);
     !body.is_empty()
         && body.len() <= 32
-        && body
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '+' || c == '#' || c == '.')
+        && body.chars().all(|c| {
+            c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '+' || c == '#' || c == '.'
+        })
 }
 
 /// 路径比较用的归一化：小写、去引号、统一反斜杠。
@@ -588,7 +611,10 @@ fn default_categories() -> Vec<Category> {
         ("custom", "自定义"),
     ]
     .into_iter()
-    .map(|(id, name)| Category { id: id.to_string(), name: name.to_string() })
+    .map(|(id, name)| Category {
+        id: id.to_string(),
+        name: name.to_string(),
+    })
     .collect()
 }
 
@@ -597,8 +623,18 @@ fn build_default_config() -> Config {
         (
             "text_config",
             &[
-                ".txt", ".log", ".conf", ".cfg", ".ini", ".env", ".toml", ".yml", ".yaml", ".json",
-                ".xml", ".properties",
+                ".txt",
+                ".log",
+                ".conf",
+                ".cfg",
+                ".ini",
+                ".env",
+                ".toml",
+                ".yml",
+                ".yaml",
+                ".json",
+                ".xml",
+                ".properties",
             ],
         ),
         (
@@ -610,11 +646,15 @@ fn build_default_config() -> Config {
         ),
         (
             "image",
-            &[".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".ico", ".svg", ".tiff", ".tif"],
+            &[
+                ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".ico", ".svg", ".tiff", ".tif",
+            ],
         ),
         (
             "video",
-            &[".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv", ".webm", ".m4v", ".ts"],
+            &[
+                ".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv", ".webm", ".m4v", ".ts",
+            ],
         ),
         (
             "audio",
@@ -622,7 +662,9 @@ fn build_default_config() -> Config {
         ),
         (
             "office_doc",
-            &[".csv", ".tsv", ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx"],
+            &[
+                ".csv", ".tsv", ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
+            ],
         ),
         (
             "archive",
@@ -639,7 +681,10 @@ fn build_default_config() -> Config {
                 // `.ts` 同时出现在“代码与脚本”和“视频”里，保留首次归属。
                 continue;
             }
-            entries.push(ExtEntry { ext, category: cat.to_string() });
+            entries.push(ExtEntry {
+                ext,
+                category: cat.to_string(),
+            });
         }
     }
 
@@ -702,7 +747,16 @@ mod tests {
         assert!(cfg.add_ext(".myext", "custom").unwrap());
         assert!(cfg.add_ext("MYEXT", "custom").is_err());
         cfg.set_ext_category(".myext", "image");
-        assert_eq!(cfg.category_name(&cfg.entries.iter().find(|e| e.ext == ".myext").unwrap().category), "图片");
+        assert_eq!(
+            cfg.category_name(
+                &cfg.entries
+                    .iter()
+                    .find(|e| e.ext == ".myext")
+                    .unwrap()
+                    .category
+            ),
+            "图片"
+        );
         cfg.remove_ext(".myext");
         assert!(!cfg.has_ext(".myext"));
     }
