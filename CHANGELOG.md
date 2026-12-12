@@ -2,6 +2,18 @@
 
 本文件记录 AssocSnap 的主要变更。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## v0.1.1 — 应用图标与版本信息
+
+### 新增
+
+- 应用图标：`scripts/make_icon.py` 生成 1024×1024 PNG、多尺寸 ICO（16–256）与 64×64 RGBA，仓库新增 `assets/`。
+- `build.rs` 用 `winresource` 把图标与版本信息（产品名、文件描述、版本、版权）嵌入 exe，资源管理器、任务栏、文件属性均可见。
+- 窗口与任务栏图标：启动时通过 `ViewportBuilder::with_icon` 设置，不再显示默认空白图标。
+
+### 说明
+
+- 图标资源改动后重新执行 `python scripts/make_icon.py` 即可，构建会自动读取 `assets/app-icon.ico`。
+
 ## v0.1.0 — 首个公开版本
 
 ### 新增

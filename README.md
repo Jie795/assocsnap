@@ -1,5 +1,9 @@
 # AssocSnap
 
+<p align="center">
+  <img src="assets/app-icon.png" width="120" alt="AssocSnap 图标">
+</p>
+
 [![构建与测试](https://github.com/Jie795/assocsnap/actions/workflows/ci.yml/badge.svg)](https://github.com/Jie795/assocsnap/actions/workflows/ci.yml)
 [![最新版本](https://img.shields.io/github/v/release/Jie795/assocsnap?label=最新版本)](https://github.com/Jie795/assocsnap/releases/latest)
 [![许可证](https://img.shields.io/github/license/Jie795/assocsnap)](LICENSE)
@@ -120,11 +124,21 @@ cargo test                 # 单元测试
 发版流程：更新 `Cargo.toml` 版本号与 `CHANGELOG.md`，提交后打标签推送即可：
 
 ```powershell
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.1.1
+git push origin v0.1.1
 ```
 
-几分钟后 [Releases](https://github.com/Jie795/assocsnap/releases) 页面会出现 `assocsnap-0.1.0-windows-x64.zip` 与校验和文件。
+几分钟后 [Releases](https://github.com/Jie795/assocsnap/releases) 页面会出现 `assocsnap-0.1.1-windows-x64.zip` 与校验和文件。
+
+## 图标
+
+应用图标由 [`scripts/make_icon.py`](scripts/make_icon.py) 生成：
+
+```powershell
+python scripts/make_icon.py   # 需要 Pillow
+```
+
+会输出 `assets/app-icon.png`（1024×1024）、`assets/app-icon.ico`（16–256 多尺寸）、`assets/app-icon-64.rgba`（窗口/任务栏用）与 `assets/repo-social.png`（仓库社交预览图）。`build.rs` 在构建时把 ICO 与版本信息嵌入 exe，运行时再通过 `ViewportBuilder::with_icon` 设置窗口图标。
 
 ## 文档
 
@@ -145,6 +159,19 @@ git push origin v0.1.0
 ```
 assocsnap/
 ├── .github/workflows/   # ci.yml（构建测试）、release.yml（打标签自动发版）
+├── assets/              # 应用图标（PNG / 多尺寸 ICO / 窗口用 RGBA）与社交预览图
+├── screenshots/
+├── scripts/
+│   └── make_icon.py     # 生成 assets/ 下的图标资源
+├── src/
+│   ├── main.rs          # 启动 GUI、命令行参数、panic/自检日志
+│   ├── model.rs         # 分类、扩展名条目、快照（含多版本元信息）、候选程序与状态枚举
+│   ├── storage.rs       # config.json / snapshot.json / snapshots/ 多版本 / 回滚备份
+│   ├── scanner.rs       # 扫描当前关联、识别锁定状态、应用与恢复、强制恢复
+│   ├── locator.rs       # 自动定位 .exe 路径与缓存
+│   ├── registry_ops.rs  # 读写关联、UserChoice 哈希、候选程序枚举、强制写入、SHChangeNotify
+│   └── ui.rs            # eframe/egui 界面：主表格、打开方式选择器、快照管理、从系统导入
+├── build.rs             # 把图标与版本信息嵌入 exe
 ├── Cargo.toml
 ├── Cargo.lock
 ├── CHANGELOG.md
@@ -152,16 +179,7 @@ assocsnap/
 ├── README.md
 ├── 开发文档.md
 ├── 改造需求文档.md
-├── config.example.json
-├── screenshots/
-└── src/
-    ├── main.rs          # 启动 GUI、命令行参数、panic/自检日志
-    ├── model.rs         # 分类、扩展名条目、快照（含多版本元信息）、候选程序与状态枚举
-    ├── storage.rs       # config.json / snapshot.json / snapshots/ 多版本 / 回滚备份
-    ├── scanner.rs       # 扫描当前关联、识别锁定状态、应用与恢复、强制恢复
-    ├── locator.rs       # 自动定位 .exe 路径与缓存
-    ├── registry_ops.rs  # 读写关联、UserChoice 哈希、候选程序枚举、强制写入、SHChangeNotify
-    └── ui.rs            # eframe/egui 界面：主表格、打开方式选择器、快照管理、从系统导入
+└── config.example.json
 ```
 
 界面使用 `eframe 0.38`（glow 后端）+ `egui_extras 0.38` 的 `TableBuilder` 渲染主列表：表头灰带、斑马纹、选中行浅蓝底、悬停行浅灰底，列宽随窗口自适应（「快照基准」列吸收剩余宽度，操作列固定宽度避免按钮被裁剪）。

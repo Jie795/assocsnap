@@ -48,6 +48,15 @@ const C_PRIMARY_TEXT: Color32 = Color32::from_rgb(0x1F, 0x4E, 0x9C);
 // 入口
 // ---------------------------------------------------------------------------
 
+/// 窗口与任务栏图标：64×64 原始 RGBA，由 `scripts/make_icon.py` 生成。
+fn window_icon() -> egui::IconData {
+    egui::IconData {
+        rgba: include_bytes!("../assets/app-icon-64.rgba").to_vec(),
+        width: 64,
+        height: 64,
+    }
+}
+
 /// 启动图形界面（失败时把原因写到临时日志，release 下没有控制台）。
 pub fn run() {
     let store = Store::discover();
@@ -62,7 +71,8 @@ pub fn run() {
         viewport: egui::ViewportBuilder::default()
             .with_title("AssocSnap · 默认打开方式快照管理")
             .with_inner_size([1120.0, 760.0])
-            .with_min_inner_size([960.0, 620.0]),
+            .with_min_inner_size([960.0, 620.0])
+            .with_icon(window_icon()),
         centered: true,
         ..Default::default()
     };

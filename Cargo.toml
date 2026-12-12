@@ -1,6 +1,6 @@
 [package]
 name = "assocsnap"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version = "1.95"
 description = "AssocSnap - Windows 默认打开方式管理与快照恢复工具"
@@ -48,3 +48,6 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+[build-dependencies]
+winresource = "0.1"
