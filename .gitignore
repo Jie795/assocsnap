@@ -1,0 +1,8 @@
+/target
+**/*.rs.bk
+*.pdb
+/data
+/config.json
+/snapshot.json
+/backup_before_restore.json
+/snapshots/

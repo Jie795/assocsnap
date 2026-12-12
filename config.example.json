@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "categories": [
+    { "id": "text_config", "name": "文本与配置" },
+    { "id": "code_script", "name": "代码与脚本" },
+    { "id": "image", "name": "图片" },
+    { "id": "video", "name": "视频" },
+    { "id": "audio", "name": "音频" },
+    { "id": "office_doc", "name": "文档与表格" },
+    { "id": "archive", "name": "压缩包" },
+    { "id": "custom", "name": "自定义" }
+  ],
+  "entries": [
+    { "ext": ".txt", "category": "text_config" },
+    { "ext": ".log", "category": "text_config" },
+    { "ext": ".ini", "category": "text_config" },
+    { "ext": ".json", "category": "text_config" },
+    { "ext": ".yaml", "category": "text_config" },
+    { "ext": ".md", "category": "code_script" },
+    { "ext": ".ps1", "category": "code_script" },
+    { "ext": ".py", "category": "code_script" },
+    { "ext": ".rs", "category": "code_script" },
+    { "ext": ".png", "category": "image" },
+    { "ext": ".svg", "category": "image" },
+    { "ext": ".mp4", "category": "video" },
+    { "ext": ".mkv", "category": "video" },
+    { "ext": ".mp3", "category": "audio" },
+    { "ext": ".flac", "category": "audio" },
+    { "ext": ".pdf", "category": "office_doc" },
+    { "ext": ".docx", "category": "office_doc" },
+    { "ext": ".xlsx", "category": "office_doc" },
+    { "ext": ".zip", "category": "archive" },
+    { "ext": ".7z", "category": "archive" },
+    { "ext": ".abc", "category": "custom" }
+  ],
+  "programs": [
+    {
+      "exe": "C:\\Windows\\System32\\notepad.exe",
+      "name": "notepad",
+      "last_used": 0
+    }
+  ]
+}

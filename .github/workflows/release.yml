@@ -1,0 +1,72 @@
+name: 发布到 Releases
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "发布标签（例如 v0.1.0）"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: 打包并发布
+    runs-on: windows-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Rust 工具链
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: 缓存依赖
+        uses: Swatinem/rust-cache@v2
+
+      - name: 计算版本号
+        id: ver
+        shell: pwsh
+        env:
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          $tag = $env:TAG.Trim()
+          $ver = $tag.TrimStart('v')
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: 编译 release
+        run: cargo build --release --locked
+
+      - name: 注册表自检（失败不阻断发布）
+        continue-on-error: true
+        run: .\target\release\assocsnap.exe --selftest
+
+      - name: 打包 zip 与校验和
+        id: pack
+        shell: pwsh
+        run: |
+          $name = "assocsnap-${{ steps.ver.outputs.version }}-windows-x64"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target\release\assocsnap.exe dist\
+          Copy-Item README.md dist\
+          Copy-Item LICENSE dist\
+          Compress-Archive -Path dist\* -DestinationPath "$name.zip" -Force
+          $hash = (Get-FileHash "$name.zip" -Algorithm SHA256).Hash.ToLower()
+          "$hash  $name.zip" | Set-Content "$name.zip.sha256" -Encoding ASCII
+          "zip=$name.zip" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "sha=$name.zip.sha256" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: 上传到 Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: AssocSnap ${{ steps.ver.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            ${{ steps.pack.outputs.zip }}
+            ${{ steps.pack.outputs.sha }}
